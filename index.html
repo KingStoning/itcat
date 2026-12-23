@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>ITCAT 人工验证</title>
+<style>body{font:16px system-ui;background:#10192d;color:white;margin:3%}button,input{padding:10px;border-radius:6px;border:none;margin:3px}button{background:#8bdece;cursor:pointer}img{display:block;width:100%;max-width:1280px;cursor:crosshair;margin-top:16px}</style>
+<h2>ITCAT · 人工验证</h2>
+<p>输入 API 密钥和任务 ID，加载后在下方原页面中按提示点击。任务保留 5 分钟。</p>
+<input type=password id=k placeholder="API 密钥"><input id=j size=38 placeholder="任务 ID">
+<button onclick="act()">加载 / 刷新</button><button onclick="act('scroll',{up:true})">上翻</button><button onclick="act('scroll',{})">下翻</button>
+<span id=msg></span><img id=screenShot hidden>
+<script>
+const img=document.querySelector('img')
+let busy=false,active=''
+async function act(path,body){
+ if(busy)return
+ busy=true
+ const id=j.value.trim(),headers={Authorization:'Bearer '+k.value}
+ const base='/jobs/'+encodeURIComponent(id)+'/'
+ msg.textContent='加载中…'
+ try{
+  if(path){
+   if(active!==id)throw Error('请重新加载任务')
+   const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body)})
+   if(!r.ok)throw Error(r.status)
+   await new Promise(r=>setTimeout(r,450))
+  }
+  const r=await fetch(base+'screen',{headers})
+  if(!r.ok)throw Error(r.status)
+  URL.revokeObjectURL(img.src)
+  img.src=URL.createObjectURL(await r.blob())
+  await img.decode()
+  active=id
+  msg.textContent='已加载'
+ }catch(e){msg.textContent=e.message;active=''}
+ finally{busy=false}
+}
+img.onclick=e=>act('click',{x:Math.floor(e.offsetX*1280/img.clientWidth),y:Math.floor(e.offsetY*900/img.clientHeight)})
+</script>
